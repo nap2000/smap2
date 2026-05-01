@@ -75,7 +75,7 @@ public class AmazonSNSClientWrapper {
 		publishRequest.setTargetArn(endpointArn);
 
 		// Display the message that will be sent to the endpoint/
-		//log.info("{Message Body: " + message + "}");
+		// log.info("{Message Body: " + message + "}");
 		StringBuilder builder = new StringBuilder();
 		builder.append("{Message Attributes: ");
 		for (Map.Entry<String, MessageAttributeValue> entry : notificationAttributes.entrySet()) {
@@ -83,7 +83,7 @@ public class AmazonSNSClientWrapper {
 		}
 		builder.deleteCharAt(builder.length() - 1);
 		builder.append("}");
-		//log.info(builder.toString());
+		// log.info(builder.toString());
 
 		publishRequest.setMessage(message);
 
@@ -101,22 +101,22 @@ public class AmazonSNSClientWrapper {
 		return result;
 	}
 
-	public void sendNotification(Platform platform,	String platformToken,
+	public void sendNotification(Platform platform, String platformToken,
 			Map<Platform, Map<String, MessageAttributeValue>> attrsMap, String platformApplicationArn) {
-		
+
 		// Create an Endpoint. This corresponds to an app on a device.
 		try {
-			CreatePlatformEndpointResult platformEndpointResult = createPlatformEndpoint(
-					platform,
-					"smap",		// Custom data
+			CreatePlatformEndpointResult platformEndpointResult = createPlatformEndpoint(platform, "smap", // Custom
+																											// data
 					platformToken, platformApplicationArn);
-	
+
 			// Publish a push notification to an Endpoint.
-			PublishResult publishResult = publish(platformEndpointResult.getEndpointArn(), platform, attrsMap, platformToken);
-			if(publishResult != null) {
+			PublishResult publishResult = publish(platformEndpointResult.getEndpointArn(), platform, attrsMap,
+					platformToken);
+			if (publishResult != null) {
 				log.info("Published! \n{MessageId=" + publishResult.getMessageId() + "}");
 			}
-			
+
 		} catch (Exception e) {
 			log.log(Level.SEVERE, "Failed to publish to end point", e);
 		}
