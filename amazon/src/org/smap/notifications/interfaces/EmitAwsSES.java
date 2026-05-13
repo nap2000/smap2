@@ -22,6 +22,7 @@ import com.amazonaws.services.simpleemail.AmazonSimpleEmailService;
 import com.amazonaws.services.simpleemail.AmazonSimpleEmailServiceClient;
 import com.amazonaws.services.simpleemail.model.RawMessage;
 import com.amazonaws.services.simpleemail.model.SendRawEmailRequest;
+import com.amazonaws.services.simpleemail.model.SendRawEmailResult;
 
 /*****************************************************************************
 
@@ -62,47 +63,53 @@ public class EmitAwsSES {
 				.build();
 	}
 	
-	// Send an email
-	public void sendSES(InternetAddress[] recipients, String subject, 
+	// Send an email; returns the SES MessageId
+	public String sendSES(InternetAddress[] recipients, String subject,
 			String emailId,
 			String content,
 			String filePath,
-			String filename) throws Exception  {
-		
+			String filename,
+			String replyTo) throws Exception  {
+
 		// Add email ID to make subject unique and to allow replies
 		String subject2 = subject + " " + emailId;
 
         log.info("Send");
-        send(client, "Cases Smap Server <smap@server.smap.com.au>", recipients, subject2, content,
+        String messageId = send(client, "Cases Smap Server <smap@server.smap.com.au>", recipients, subject2, content,
         		filePath,
-        		filename);
+        		filename,
+        		replyTo);
         log.info("Done Email Sent");
-		
+        return messageId;
 	}
-	
-	public static void send(AmazonSimpleEmailService client,
+
+	public static String send(AmazonSimpleEmailService client,
             String sender,
             InternetAddress[] recipients,
             String subject,
             String bodyHTML,
             String filePath,
-			String filename) throws Exception {
+			String filename,
+			String replyTo) throws Exception {
 
         Session session = Session.getDefaultInstance(new Properties());
         MimeMessage msg = new MimeMessage(session);
         msg.setSubject(subject, "UTF-8");
         msg.setFrom(new InternetAddress(sender));
         msg.setRecipients(Message.RecipientType.TO, recipients);
+        if(replyTo != null) {
+        	msg.setReplyTo(InternetAddress.parse(replyTo));
+        }
 
         MimeMultipart mmp = new MimeMultipart("mixed");
         msg.setContent(mmp);
-        
+
         MimeBodyPart htmlPart = new MimeBodyPart();
         htmlPart.setContent(bodyHTML,"text/html; charset=UTF-8");
         mmp.addBodyPart(htmlPart);
-        
+
         // Add file attachments if they exist
-     	if(filePath != null) {	
+     	if(filePath != null) {
      		log.info("Adding file: " + filePath);
      		MimeBodyPart attBodyPart = new MimeBodyPart();
      		DataSource source = new FileDataSource(filePath);
@@ -110,7 +117,7 @@ public class EmitAwsSES {
      		attBodyPart.setFileName(filename);
      		mmp.addBodyPart(attBodyPart);
      	}
-     			
+
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
         msg.writeTo(outputStream);
         byte[] rawBytes = outputStream.toByteArray();
@@ -120,11 +127,11 @@ public class EmitAwsSES {
         rawBytes = null;
         SendRawEmailRequest rawEmailRequest = new SendRawEmailRequest(rawMessage);
 
-        log.info("Attempting to send an email through Amazon SES " 
+        log.info("Attempting to send an email through Amazon SES "
             		+ "using the AWS SDK for Java...");
         log.info("Sending AWS email from: " + sender + " with subject " + subject);
-        client.sendRawEmail(rawEmailRequest);
-
+        SendRawEmailResult result = client.sendRawEmail(rawEmailRequest);
+        return result.getMessageId();
     }
 
 }
