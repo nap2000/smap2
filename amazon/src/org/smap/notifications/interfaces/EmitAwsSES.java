@@ -3,6 +3,7 @@ package org.smap.notifications.interfaces;
 import java.io.ByteArrayOutputStream;
 import java.io.FileInputStream;
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
 import java.util.Properties;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -67,8 +68,8 @@ public class EmitAwsSES {
 	public String sendSES(InternetAddress[] recipients, String subject,
 			String emailId,
 			String content,
-			String filePath,
-			String filename,
+			ArrayList<String> filePaths,
+			ArrayList<String> filenames,
 			String replyTo) throws Exception  {
 
 		// Add email ID to make subject unique and to allow replies
@@ -76,8 +77,8 @@ public class EmitAwsSES {
 
         log.info("Send");
         String messageId = send(client, "Cases Smap Server <smap@server.smap.com.au>", recipients, subject2, content,
-        		filePath,
-        		filename,
+        		filePaths,
+        		filenames,
         		replyTo);
         log.info("Done Email Sent");
         return messageId;
@@ -88,8 +89,8 @@ public class EmitAwsSES {
             InternetAddress[] recipients,
             String subject,
             String bodyHTML,
-            String filePath,
-			String filename,
+            ArrayList<String> filePaths,
+			ArrayList<String> filenames,
 			String replyTo) throws Exception {
 
         Session session = Session.getDefaultInstance(new Properties());
@@ -109,13 +110,15 @@ public class EmitAwsSES {
         mmp.addBodyPart(htmlPart);
 
         // Add file attachments if they exist
-     	if(filePath != null) {
-     		log.info("Adding file: " + filePath);
-     		MimeBodyPart attBodyPart = new MimeBodyPart();
-     		DataSource source = new FileDataSource(filePath);
-     		attBodyPart.setDataHandler(new DataHandler(source));
-     		attBodyPart.setFileName(filename);
-     		mmp.addBodyPart(attBodyPart);
+     	if(filePaths != null) {
+     		for(int i = 0; i < filePaths.size(); i++) {
+     			log.info("Adding file: " + filePaths.get(i));
+     			MimeBodyPart attBodyPart = new MimeBodyPart();
+     			DataSource source = new FileDataSource(filePaths.get(i));
+     			attBodyPart.setDataHandler(new DataHandler(source));
+     			attBodyPart.setFileName(filenames.get(i));
+     			mmp.addBodyPart(attBodyPart);
+     		}
      	}
 
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
